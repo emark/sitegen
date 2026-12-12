@@ -1,12 +1,13 @@
 package Sitegen::Controller::Admin;
 use Mojo::Base 'Mojolicious::Controller';
+use Mojo::JSON qw(from_json);
 
 has 'login' => sub{
 	my $self = shift;	
 	return $self->session->{auth} ? 1 : $self->redirect_to('/admin/');
 };
 
-my $VERSION = 'v1.10';
+my $VERSION = 'v1.11';
 my $GIT = 'https://github.com/emark/sitegen/releases/latest/';
 
 sub auth {
@@ -40,6 +41,12 @@ sub dashboard {
 		column => 'url',
 	)->values;
 
+	my $calls = $self->app->dbh->select(
+		table =>  $config->{prefix}.$config->{sitename}.'_book',
+		column => 'id',
+		where => {read => 0},
+	)->values;
+
 	# Get information about site updates
 	my $update = (-e -f -r $config->{update}) ? "Running" : "Complete";
 	my $log_upd;
@@ -55,6 +62,7 @@ sub dashboard {
 		version => $VERSION,
 		gitrepo => $GIT,
 		log_upd => $log_upd,
+		calls => $calls,
 	);
 }
 
@@ -275,12 +283,12 @@ sub editor {
 }
 
 sub upload {
-    my $self = shift;
-    $self->login;
+	my $self = shift;
+	$self->login;
 
-    my $config = $self->config;
+	my $config = $self->config;
 	my $downloads = $config->{downloads};
-    my $url = $self->param('url');
+	my $url = $self->param('url');
 	my $uploads = $self->param('source');
 	my $alert = {
 		type => 'success',
@@ -299,7 +307,7 @@ sub upload {
 		};
 	};
 
-    $self->flash(
+	$self->flash(
 		alert => $alert
 	);
 	$self->redirect_to('/admin/dashboard/');
@@ -384,6 +392,38 @@ sub update {
 	);
 
 	$self->redirect_to('/admin/dashboard/');
+}
+
+sub calls {
+	my $self = shift;
+	$self->login;
+
+	my $config = $self->config;
+	my $calls = $self->app->dbh->select(
+		table =>  $config->{prefix}.$config->{sitename}.'_book',
+	)->fetch_hash_all;
+
+	$self->render(
+		template => '/admin/calls/calls',
+		calls => $calls,
+	);
+}
+
+sub calls_id {
+	my $self = shift;
+	$self->login;
+
+	my $config = $self->config;
+	my $call = $self->app->dbh->select(
+		column => ['call'],
+		table =>  $config->{prefix}.$config->{sitename}.'_book',
+		where => {id => $self->param('id')},
+	)->fetch || undef;
+
+	$self->render(
+		template => '/admin/calls/calls_id',
+		call => from_json $call->[0],
+	);
 }
 
 1;

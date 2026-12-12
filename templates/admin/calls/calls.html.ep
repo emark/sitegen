@@ -1,0 +1,20 @@
+% layout 'default';
+% title 'Calls';
+
+<div class="page-header">
+ <h1>Site administration</h1>
+</div>
+ %= link_to 'Back to dashboard' => '/admin/dashboard/' => (class => 'btn btn-default btn-sm ')
+ <h2>Calls</h2>
+ 
+<div class="row">
+  <div class="col-md-12">
+  <table class="table table-hover">
+    <th>details</th><th>cdate</th><th>read</th><th>notify</th>
+% foreach my $call (@{$calls}){
+    <tr><td><a href="<%= $call->{'id'} %>" class="btn btn-default btn-sm">...</a></td><td><%= $call->{'cdate'} %></td><td><%= $call->{'read'} %></td><td><%= $call->{'notify'} %></td></tr>
+% };  
+
+  </table>
+  </div>
+</div>

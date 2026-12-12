@@ -39,6 +39,8 @@ sub startup {
 	$r->post('/admin/p/delete/')->to('admin#delete');
 	$r->get('/admin/p/view/')->to('admin#view');
 	$r->post('/admin/p/save/')->to('admin#save');
+	$r->get('/admin/calls/')->to('admin#calls');
+	$r->get('/admin/calls/:id')->to('admin#calls_id');
 	
 	# Routes to dynamic pages
 	$r->get('/gallery' => [format => ['html']])->to('photo#gallery');
