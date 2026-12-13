@@ -28,7 +28,7 @@
 <%= $call->{'customer_name'} %> <%= $call->{'customer_phone'} %> <%= $call->{'customer_email'} %>
 <%= $call->{'booking_comment'} %></pre>
     %= link_to 'Phone call' => 'tel:'.$call->{'customer_phone'} => (class => 'btn btn-default')
-    %= link_to 'Send mail' => 'mailto:'.$call->{'customer_email'} => (class => 'btn btn-default')
+    %= link_to 'Send mail' => 'mailto:'.$call->{'customer_email'} => (class => 'btn btn-default') if ($call->{'customer_email'})
     %= link_to 'Clipboard' => '#' => (class => 'btn btn-default', id => 'copy-btn')
   </div>
 </div>
@@ -42,6 +42,6 @@
 
 % }else{
 
-%= tag 'p', 'Not found.'
+%= tag 'p', "Not found. ID: $call->{'id'}"
 
 % };

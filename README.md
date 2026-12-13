@@ -3,3 +3,7 @@
 # Static site files generator
 
 cp -sf devcfg/dev.sitegen.conf sitegen.conf
+
+# Testing
+
+prove -l

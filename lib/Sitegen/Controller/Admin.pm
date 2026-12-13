@@ -414,16 +414,17 @@ sub calls_id {
 	$self->login;
 
 	my $config = $self->config;
+	my $call_id = $self->param('id');
 	my $call = $self->app->dbh->select(
 		column => ['call'],
 		table =>  $config->{prefix}.$config->{sitename}.'_book',
-		where => {id => $self->param('id')},
+		where => {id => $call_id},
 	)->fetch;
 
 	if ($call->[0]) {	
 		$call = from_json $call->[0];
 	}else{
-		$call = {'empty' => 1};
+		$call = {'empty' => 1, id => $call_id}; # Fixed error with id = 0 in template
 	};
 
 	$self->render(
