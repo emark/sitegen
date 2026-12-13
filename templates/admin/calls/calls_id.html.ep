@@ -3,22 +3,26 @@
 % my %services = ('conf_1' => "Конференц-зал 1", 'conf_2' => "Конференц-зал 2", 'food_service' => "Питание");
 % my %option_of_living = (2500 => "Кат3(1)", 1500 => "Кат3(2)", 1300 => "Кат3(3)", 0 => "Гостей");
 
-% my $service = '';
-% if(ref $call->{'service'} eq 'ARRAY'){
-%	  foreach my $key (@{$call->{'service'}}){
-%	    	$service = $service.$services{$key}.", ";
-%		};
-%	}else{
-%	  $service = $services{$call->{'service'}};
-%	};
-
 <div class="page-header">
  <h1>Call details</h1>
 </div><p>
  %= link_to 'Back to calls' => '/admin/calls/' => (class => 'btn btn-default btn-sm ')
  </p>
 <div class="row">
-  <div class="col-md-6"><pre id="call_content">
+  <div class="col-md-6">
+
+% if (!$call->{'empty'}){
+
+% my $service = '';
+% if(ref $call->{'service'} eq 'ARRAY'){
+%	  foreach my $key (@{$call->{'service'}}){
+%	    	$service = $service.$services{$key}.", ";
+%		};
+%	}else{
+%	  $service = $services{$call->{'service'}} if ($call->{'service'});
+%	};
+
+  <pre id="call_content">
 <%= $call->{'from_date'} %> (<%= $call->{'from_time'} %>) / <%= $call->{'till_date'} %> (<%= $call->{'till_time'} %>)
 <%= $option_of_living{$call->{'option_of_living'}} %>-<%= $call->{'guests_num'} %>, <%= $service %>
 <%= $call->{'customer_name'} %> <%= $call->{'customer_phone'} %> <%= $call->{'customer_email'} %>
@@ -35,3 +39,9 @@
   await navigator.clipboard.writeText(html);
   });
 % end
+
+% }else{
+
+%= tag 'p', 'Not found.'
+
+% };

@@ -418,11 +418,17 @@ sub calls_id {
 		column => ['call'],
 		table =>  $config->{prefix}.$config->{sitename}.'_book',
 		where => {id => $self->param('id')},
-	)->fetch || undef;
+	)->fetch;
+
+	if ($call->[0]) {	
+		$call = from_json $call->[0];
+	}else{
+		$call = {'empty' => 1};
+	};
 
 	$self->render(
 		template => '/admin/calls/calls_id',
-		call => from_json $call->[0],
+		call => $call,
 	);
 }
 

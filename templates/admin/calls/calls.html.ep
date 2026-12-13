@@ -4,7 +4,7 @@
 <div class="page-header">
  <h1>Site administration</h1>
 </div>
- %= link_to 'Back to dashboard' => '/admin/dashboard/' => (class => 'btn btn-default btn-sm ')
+ %= link_to 'Dashboard' => '/admin/dashboard/' => (class => 'btn btn-default btn-sm ')
  <h2>Calls</h2>
  
 <div class="row">
