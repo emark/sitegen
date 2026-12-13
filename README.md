@@ -6,4 +6,4 @@ cp -sf devcfg/dev.sitegen.conf sitegen.conf
 
 # Testing
 
-prove -l
+prove -lv
