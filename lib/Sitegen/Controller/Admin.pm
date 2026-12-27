@@ -237,8 +237,17 @@ sub import {
 sub editor {
 	my $self = shift;
 	$self->login;
+	return if $self->res->is_redirect;
 
 	my $url = $self->param('url');
+	unless (defined $url && $url =~ /\S/) {
+		$self->flash(alert => {
+			type => 'warning',
+			text => 'Select a page to edit or export.',
+		});
+		return $self->redirect_to('/admin/dashboard/');
+	}
+
 	my $config = $self->config;
 	my $export = $self->param('export');
 
