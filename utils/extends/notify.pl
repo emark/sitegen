@@ -17,8 +17,9 @@ print "Loading config...";
 
 open (CONF, "<", $cfile) || die "Can't load config from file: $cfile";
 	while(<CONF>){
-		chop $_;
-		(my $key, my $val) = split('#', $_);
+		chomp;
+		s/\r$//;
+		(my $key, my $val) = split('#', $_, 2);
 		utf8::decode($val);
 		$config{$key} = $val;
 	};
@@ -91,35 +92,36 @@ sub SendNotification{
 		};
 	};
 
-	my @api_gate = split(',', $config{api_gate});
-	my $result = '';
+	my @api_gate = grep { length } split /[\s,]+/, ($config{api_gate} // '');
+	die "No email API gates configured\n" unless @api_gate;
+	my $tries = $config{api_tries} // scalar @api_gate;
+	die "api_tries must be a positive integer\n" unless $tries =~ /\A[1-9][0-9]*\z/;
 
-	while (<@api_gate>){
-		
-		my $api = $_;
-		if ($result ne 'Created'){
+	my $ua = Mojo::UserAgent->new;
+	foreach my $attempt (1 .. $tries){
+		my $api = $api_gate[($attempt - 1) % @api_gate];
+		print "Sending message to $config{'rcpt'}.\nAPI gate: $api\nStatus: ";
 
-			print "Sending message to $config{'rcpt'}.\nAPI gate: $api\nStatus: ";
+		my $tx = $ua->post($api, {
+			'Authorization' => 'Bearer '.$config{'token'},
+			'Accept' => '*/*',
+		} => json => {
+			from_email => $config{'sender'},
+			from_name => $config{'sender_name'},
+			to => $config{'rcpt'},
+			subject => $config{'subject'},
+			text => $text,
+		});
 
-			my $ua = Mojo::UserAgent->new;
-			my $tx = $ua->post($api,
-			{
-				'Authorization' => 'Bearer '.$config{'token'},
-				'Accept' => '*/*',
-			} => json => {
-						from_email => $config{'sender'},
-						from_name => $config{'sender_name'},
-						to => $config{'rcpt'},
-						subject => $config{'subject'},
-						text => $text,
-						}
-			)->result;
-		
-			$result = $tx->message;
-			print $result."\n";
+		if (my $code = $tx->res->code){
+			print "$code ".$tx->res->message."\n";
+			return @call_id if $code == 201;
+		}else{
+			print $tx->error->{message}."\n";
+			# After a connection was established the gateway may already have accepted the message.
+			last if defined $tx->connection;
 		};
 	};
 
-	@call_id = () if $result ne 'Created';
-	return @call_id;
+	return ();
 };

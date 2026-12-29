@@ -87,6 +87,21 @@ Edit `sitegen.conf` to configure:
 | `static` | Static files output directory |
 | `static_extension` | File extension for generated pages |
 
+### Booking notifications
+
+`utils/extends/notify.pl` reads `app.conf` from its working directory.
+Set `api_tries` to limit the total number of attempts per batch, including the first one.
+
+```text
+api_gate#https://primary.example.org/messages,https://backup.example.org/messages
+api_tries#3
+```
+
+This tries the primary, the backup, then the primary again. Without `api_tries`,
+each gate is tried once. A 201 response marks the batch as notified and stops
+the loop. If a connection drops before a response arrives, the batch stays
+pending for the next run to avoid an immediate duplicate.
+
 ## Admin Panel
 
 Access the admin interface at `/admin/` with credentials from config.
