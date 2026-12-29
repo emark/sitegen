@@ -1,4 +1,5 @@
 use Mojo::Base -strict;
+use Mojo::File qw(tempfile);
 
 use Test::More;
 use Test::Mojo;
@@ -13,9 +14,14 @@ $t->post_ok('/admin/' => form => {login => 'dev', pass => 'dev'})
 	->header_is(location => '/admin/dashboard/');
 
 # 4
-$t->get_ok('/admin/dashboard/')
+{
+	local $t->app->config->{log_upd} = tempfile()->spew("Обновлено", 'UTF-8');
+	$t->get_ok('/admin/dashboard/');
+}
 # 5
-	->status_is(200);
+subtest 'Dashboard shows the UTF-8 update log' => sub {
+	$t->status_is(200)->text_is('pre small' => 'Log: Обновлено');
+};
 
 # 6
 $t->post_ok('/admin/p/add/' => form => {url => 'test'})
