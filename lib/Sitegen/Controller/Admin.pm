@@ -50,7 +50,7 @@ sub dashboard {
 	# Get information about site updates
 	my $update = (-e -f -r $config->{update}) ? "Running" : "Complete";
 	my $log_upd;
-	open (LOG, "<", $config->{log_upd}) || die "Can't open logfile: $config->{update}";
+	open (LOG, "<:encoding(UTF-8)", $config->{log_upd}) || die "Can't open logfile: $config->{update}";
 		while(<LOG>){
 			$log_upd.= $_;
 		};
