@@ -1,36 +1,74 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
+
+set -e
+cd "$(dirname "$0")"
 
 TITLE='Sitegen configuration setup'
-VERSION=0.03
+VERSION=0.04
 DESCRIPTION='Create default configuration files'
 
-echo -e $TITLE"\n"$DESCRIPTION "v"$VERSION
+printf '%s\n%s v%s\n' "$TITLE" "$DESCRIPTION" "$VERSION"
 
-function setconf() {
-
-if [ ! -f $conf ]; then
-	echo -n "Create configuration file [$conf] ... "
-	echo -e $var > $conf
-	echo "Ok"
-else
-	echo "Configuration file [$conf] is exists"
-fi
+setconf() {
+	local conf=$1
+	if [[ -e "$conf" || -L "$conf" ]]; then
+		echo "Keeping existing file [$conf]"
+	else
+		echo "Creating [$conf]"
+		cat > "$conf"
+	fi
 }
 
-conf='site.env'
-var="SITE_NAME=sitegen\nSITE_URL=http://localhost\nSITE_PORT=3000\nHTML_STATIC=../public\nCRONFILE=./tmp/cron.txt\nDATABASE=../db/sitegen.sql\nDB_DATA=./dump/dump.sql\nDB_DUMP=0\nGIT_PULL=0"
-setconf
+mkdir -p ../db ../public/downloads tmp dump
+setconf cron.log </dev/null
 
-conf='../sitegen.conf'
-var="{\n\tdsn => \"dbi:SQLite:dbname=../db/sitegen.sql\",\n\tdbuser => \"dbuser\",\n\tdbpassword => \"dbpass\",\n\tprefix => \"site_\",\n\tsitename => \"sitegen\",\n\tmode => \"development\",\n\tsecrets => \"somesecretword\",\n\tlogin => \"admin\",\n\tpass => \"sitegen\",\n\tdownloads => \"../public/downloads/\",\n\tupdate => \"../utils/tmp/cron.txt\",\n\tstatic => \"../public/\",\n\tstatic_extension => \".html\",\n\turl => \"http://localhost\",\n\tlog_upd => \"../utils/cron.log\"\n\tapiuser => \"apiuser\"\n\tapipass => \"apipass\"\n}"
-setconf
+setconf site.env <<'EOF'
+SITE_NAME=sitegen
+SITE_URL=http://localhost
+SITE_PORT=3000
+HTML_STATIC=../public
+CRONFILE=./tmp/cron.txt
+DATABASE=../db/sitegen.sql
+DB_DATA=./dump/dump.sql
+DB_DUMP=0
+GIT_PULL=0
+EOF
 
-source site.env
-conf='../db/schema.sql'
-var="CREATE TABLE site_$SITE_NAME (url text, meta text, content text);\nCREATE TABLE site_$SITE_NAME_book (id integer primary key autoincrement, call text, cdate datetime, status integer);"
-setconf
+source ./site.env
+if [[ ! $SITE_NAME =~ ^[a-zA-Z0-9_]+$ ]]; then
+	echo "Invalid SITE_NAME in site.env" >&2
+	exit 1
+fi
 
-conf='../.crontab'
-var="#$TITLE\n#$DESCRIPTION\n% bash $PWD/siteup.sh $PWD > $PWD/cron.log\n"
-setconf
-sed -i "s/%/* * * * */g" $conf
+# The application runs from the project root, siteup.sh runs from utils/.
+setconf ../sitegen.conf <<EOF
+{
+	dsn => "dbi:SQLite:dbname=db/sitegen.sql",
+	dbuser => "dbuser",
+	dbpassword => "dbpass",
+	prefix => "site_",
+	sitename => "$SITE_NAME",
+	mode => "development",
+	secrets => "somesecretword",
+	login => "admin",
+	pass => "sitegen",
+	downloads => "public/downloads/",
+	update => "utils/tmp/cron.txt",
+	static => "public/",
+	static_extension => ".html",
+	url => "http://localhost",
+	log_upd => "utils/cron.log",
+	api_token => "",
+}
+EOF
+
+setconf ../db/schema.sql <<EOF
+CREATE TABLE site_${SITE_NAME} (url text, meta text, content text);
+CREATE TABLE site_${SITE_NAME}_book (id integer primary key autoincrement, call text, cdate datetime, read integer default 0, notify integer default 0);
+EOF
+
+setconf ../.crontab <<EOF
+#$TITLE
+#$DESCRIPTION
+* * * * * bash "$PWD/siteup.sh" "$PWD" > "$PWD/cron.log"
+EOF

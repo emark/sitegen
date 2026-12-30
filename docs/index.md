@@ -24,7 +24,19 @@ apt-get install libdbd-sqlite3-perl libmojolicious-perl
 
 ### 2. Configure Application
 
-Copy the development configuration:
+For a fresh checkout, run the setup script from the project root:
+
+```bash
+bash utils/setconf.sh
+```
+
+This creates missing configuration files, a SQLite schema, working directories
+and a sample cron entry. It does not overwrite existing files or register a cron
+job. Review `sitegen.conf` and `utils/site.env` before use. Set your own session
+secret and admin credentials before exposing the application. Set `api_token`
+if you use the booking API.
+
+If you already have a development configuration in `devcfg/`, you can use it instead:
 
 ```bash
 cp -sf devcfg/dev.sitegen.conf sitegen.conf
@@ -38,7 +50,14 @@ cp -sf devcfg/web.sitegen.conf sitegen.conf
 
 ### 3. Database Setup
 
-Ensure the SQLite database exists at the path specified in your config (e.g., `db/dev.sql`).
+For a new database with the generated defaults, run once from the project root:
+
+```sh
+sqlite3 db/sitegen.sql < db/schema.sql
+```
+
+If you have an existing database, check its schema separately. The setup script
+does not migrate data. The booking table needs the `read` and `notify` columns.
 
 ## Running the Application
 
@@ -92,6 +111,10 @@ Edit `sitegen.conf` to configure:
 Access the admin interface at `/admin/` with credentials from config.
 
 ## Testing
+
+The application tests in `t/basic.t` expect a separate development configuration
+with the `3bear` booking templates and the test login defined in that file.
+The setup test in `t/setconf.t` uses a fresh temporary directory and database.
 
 ```bash
 prove -Ilib t/
